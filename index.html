@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VYOM — Download Desktop & Mobile</title>
+    <style>
+      :root {
+        --bg: #0b0c0f;
+        --surface: #13151a;
+        --surface-hover: #1a1d24;
+        --border: rgba(255, 255, 255, 0.09);
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --accent: #ffffff;
+        --accent-fg: #0b0c0f;
+        --green: #34d399;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+        background: radial-gradient(circle at 50% -10%, rgba(255,255,255,0.06), transparent 55%), var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 48px 20px 64px;
+      }
+      .container { width: 100%; max-width: 920px; }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 56px;
+      }
+      .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 18px; letter-spacing: -0.02em; }
+      .logo {
+        width: 36px; height: 36px; border-radius: 10px;
+        background: var(--surface); border: 1px solid var(--border);
+        display: grid; place-items: center; font-weight: 700; font-size: 16px;
+      }
+      .pill {
+        font-size: 12px; color: var(--muted);
+        border: 1px solid var(--border); background: var(--surface);
+        padding: 6px 12px; border-radius: 999px;
+      }
+      .pill span { color: var(--green); font-weight: 600; }
+      .hero { text-align: center; margin-bottom: 44px; }
+      h1 {
+        font-size: clamp(32px, 5vw, 48px);
+        font-weight: 650;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        margin-bottom: 14px;
+      }
+      .subtitle {
+        color: var(--muted);
+        font-size: 16px;
+        max-width: 560px;
+        margin: 0 auto 28px;
+        line-height: 1.55;
+      }
+      .primary-cta {
+        display: inline-flex; align-items: center; gap: 10px;
+        background: var(--accent); color: var(--accent-fg);
+        padding: 13px 24px; border-radius: 12px;
+        font-weight: 600; font-size: 15px; text-decoration: none;
+        transition: opacity 0.15s ease;
+      }
+      .primary-cta:hover { opacity: 0.9; }
+      .primary-cta.disabled { opacity: 0.45; pointer-events: none; }
+      .detected-note { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 16px;
+        margin-top: 32px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+      }
+      .card.recommended { border-color: rgba(255,255,255,0.28); }
+      .card-top { display: flex; align-items: center; justify-content: space-between; }
+      .os-name { font-size: 17px; font-weight: 600; }
+      .badge {
+        font-size: 11px; padding: 3px 8px; border-radius: 999px;
+        background: rgba(255,255,255,0.08); color: var(--muted);
+      }
+      .badge.rec { background: rgba(52, 211, 153, 0.14); color: var(--green); }
+      .card p { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin-top: 6px; }
+      .dl-btn {
+        display: block; text-align: center; text-decoration: none;
+        background: var(--surface-hover); color: var(--text);
+        border: 1px solid var(--border); border-radius: 10px;
+        padding: 10px 14px; font-size: 13.5px; font-weight: 500;
+        transition: background 0.15s ease;
+      }
+      .dl-btn:hover { background: rgba(255,255,255,0.1); }
+      .dl-btn.disabled { opacity: 0.45; pointer-events: none; }
+      .notes {
+        margin-top: 28px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px 24px;
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .notes strong { color: var(--text); }
+      footer { margin-top: 40px; font-size: 12.5px; color: var(--muted); text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="brand">
+          <div class="logo">V</div>
+          <span>VYOM</span>
+        </div>
+        <div class="pill" id="version-pill">Checking latest release...</div>
+      </header>
+
+      <section class="hero">
+        <h1>Your AI workspace,<br />ready in one click.</h1>
+        <p class="subtitle">
+          Chat with top AI models, generate studio visuals, capture AI voice notes,
+          and stay automatically up to date with built-in silent updates.
+        </p>
+        <a id="hero-btn" href="#" class="primary-cta disabled">Loading installer...</a>
+        <div id="detected-note" class="detected-note"></div>
+      </section>
+
+      <section class="grid">
+        <div class="card" id="card-mac">
+          <div>
+            <div class="card-top">
+              <div class="os-name">macOS</div>
+              <span class="badge" id="badge-mac">Apple Silicon</span>
+            </div>
+            <p>Native universal-ready app (.dmg). Drag VYOM to Applications and open.</p>
+          </div>
+          <a id="btn-mac" href="#" class="dl-btn disabled">Preparing .dmg...</a>
+        </div>
+
+        <div class="card" id="card-win">
+          <div>
+            <div class="card-top">
+              <div class="os-name">Windows</div>
+              <span class="badge" id="badge-win">64-bit (.exe)</span>
+            </div>
+            <p>Fast Windows installer (.exe) with automatic background updates.</p>
+          </div>
+          <a id="btn-win" href="#" class="dl-btn disabled">Preparing .exe...</a>
+        </div>
+
+        <div class="card" id="card-android">
+          <div>
+            <div class="card-top">
+              <div class="os-name">Android</div>
+              <span class="badge">Coming Soon</span>
+            </div>
+            <p>Mobile companion app (.apk) for Android phones and tablets is on the roadmap.</p>
+          </div>
+          <a href="#" class="dl-btn disabled">Coming Soon</a>
+        </div>
+      </section>
+
+      <section class="notes">
+        <strong>First-time install tip:</strong>
+        On <strong>macOS</strong>, if Gatekeeper shows an "unidentified developer" warning,
+        right-click <strong>VYOM.app → Open</strong> once (or run
+        <code>xattr -cr /Applications/VYOM.app</code>). On <strong>Windows</strong>,
+        click <em>More info → Run anyway</em> once. Future updates install automatically inside VYOM!
+      </section>
+
+      <footer>
+        VYOM Team Distribution · Hosted via <code>Harsheeys4415/vyom-releases</code>
+      </footer>
+    </div>
+
+    <script>
+      const REPO = "Harsheeys4415/vyom-releases";
+      const API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
+      const RELEASES_PAGE = `https://github.com/${REPO}/releases/latest`;
+
+      function detectOS() {
+        const ua = navigator.userAgent.toLowerCase();
+        if (ua.includes("android")) return "android";
+        if (ua.includes("mac")) return "mac";
+        if (ua.includes("win")) return "win";
+        return "mac";
+      }
+
+      async function init() {
+        const os = detectOS();
+        const pill = document.getElementById("version-pill");
+        const heroBtn = document.getElementById("hero-btn");
+        const note = document.getElementById("detected-note");
+        const btnMac = document.getElementById("btn-mac");
+        const btnWin = document.getElementById("btn-win");
+
+        try {
+          const resp = await fetch(API_URL);
+          if (!resp.ok) throw new Error("No releases published yet");
+          const data = await resp.json();
+          const assets = data.assets || [];
+
+          const macAsset = assets.find((a) => a.name.endsWith(".dmg"));
+          const winAsset =
+            assets.find((a) => a.name.endsWith(".exe")) ||
+            assets.find((a) => a.name.endsWith(".msi"));
+
+          pill.innerHTML = `Latest <span>${data.tag_name}</span>`;
+
+          if (macAsset) {
+            btnMac.href = macAsset.browser_download_url;
+            btnMac.textContent = `Download ${macAsset.name}`;
+            btnMac.classList.remove("disabled");
+          } else {
+            btnMac.href = RELEASES_PAGE;
+            btnMac.textContent = "View macOS Releases";
+            btnMac.classList.remove("disabled");
+          }
+
+          if (winAsset) {
+            btnWin.href = winAsset.browser_download_url;
+            btnWin.textContent = `Download ${winAsset.name}`;
+            btnWin.classList.remove("disabled");
+          } else {
+            btnWin.href = RELEASES_PAGE;
+            btnWin.textContent = "View Windows Releases";
+            btnWin.classList.remove("disabled");
+          }
+
+          if (os === "win" && winAsset) {
+            document.getElementById("card-win").classList.add("recommended");
+            document.getElementById("badge-win").classList.add("rec");
+            document.getElementById("badge-win").textContent = "Recommended";
+            heroBtn.href = winAsset.browser_download_url;
+            heroBtn.textContent = `Download for Windows (${data.tag_name})`;
+            heroBtn.classList.remove("disabled");
+            note.textContent = "Detected Windows · 64-bit installer";
+          } else if (os === "android") {
+            heroBtn.href = RELEASES_PAGE;
+            heroBtn.textContent = "Android Coming Soon — View Desktop Releases";
+            heroBtn.classList.remove("disabled");
+            note.textContent = "Detected Android · Desktop installers available below";
+          } else if (macAsset) {
+            document.getElementById("card-mac").classList.add("recommended");
+            document.getElementById("badge-mac").classList.add("rec");
+            document.getElementById("badge-mac").textContent = "Recommended";
+            heroBtn.href = macAsset.browser_download_url;
+            heroBtn.textContent = `Download for macOS (${data.tag_name})`;
+            heroBtn.classList.remove("disabled");
+            note.textContent = "Detected macOS · Apple Silicon (.dmg)";
+          }
+        } catch {
+          pill.textContent = "Ready for first release";
+          heroBtn.href = RELEASES_PAGE;
+          heroBtn.textContent = "Open Releases Page";
+          heroBtn.classList.remove("disabled");
+          btnMac.href = RELEASES_PAGE;
+          btnMac.textContent = "View Releases";
+          btnMac.classList.remove("disabled");
+          btnWin.href = RELEASES_PAGE;
+          btnWin.textContent = "View Releases";
+          btnWin.classList.remove("disabled");
+          note.textContent = "Push your first tag (e.g. v0.1.0) to publish installers automatically.";
+        }
+      }
+
+      init();
+    </script>
+  </body>
+</html>
