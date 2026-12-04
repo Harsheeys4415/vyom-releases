@@ -353,13 +353,42 @@
         }
       }
 
+      async function refreshAdminIfNeeded() {
+        if (!adminSession || !adminSession.refresh_token) return null;
+        try {
+          const resp = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+            method: "POST",
+            headers: headers(),
+            body: JSON.stringify({ refresh_token: adminSession.refresh_token }),
+          });
+          if (!resp.ok) throw new Error("refresh failed");
+          const data = await resp.json();
+          adminSession = data;
+          localStorage.setItem(SESSION_KEY, JSON.stringify(data));
+          updateAdminUI();
+          return data.access_token;
+        } catch {
+          adminSession = null;
+          localStorage.removeItem(SESSION_KEY);
+          updateAdminUI();
+          return null;
+        }
+      }
+
       async function loadItems() {
         const listEl = document.getElementById("feedback-list");
         try {
-          const resp = await fetch(
+          let resp = await fetch(
             `${SUPABASE_URL}/rest/v1/feedback_items?select=*&order=created_at.desc`,
             { headers: headers(adminSession?.access_token) }
           );
+          if (resp.status === 401 && adminSession) {
+            const newToken = await refreshAdminIfNeeded();
+            resp = await fetch(
+              `${SUPABASE_URL}/rest/v1/feedback_items?select=*&order=created_at.desc`,
+              { headers: headers(newToken || undefined) }
+            );
+          }
           if (!resp.ok) throw new Error("Could not load feedback (check Supabase table setup).");
           items = await resp.json();
           renderList();
@@ -368,7 +397,19 @@
         }
       }
 
+      function updateTabCounts() {
+        const roadmapCount = items.filter((i) => ["approved", "in_progress", "shipped"].includes(i.status)).length;
+        const allCount = items.length;
+        const pendingCount = items.filter((i) => i.status === "pending").length;
+        const rejectedCount = items.filter((i) => i.status === "rejected").length;
+        document.querySelector('[data-filter="roadmap"]').textContent = `Roadmap (${roadmapCount})`;
+        document.querySelector('[data-filter="all"]').textContent = `All Submissions (${allCount})`;
+        document.querySelector('[data-filter="pending"]').textContent = `Pending Review (${pendingCount})`;
+        document.querySelector('[data-filter="rejected"]').textContent = `Closed / Rejected (${rejectedCount})`;
+      }
+
       function renderList() {
+        updateTabCounts();
         const listEl = document.getElementById("feedback-list");
         const filtered = items.filter((item) => {
           if (currentFilter === "roadmap") {
@@ -417,7 +458,7 @@
       window.updateItem = async (id, status) => {
         if (!isAdmin()) return;
         const comment = document.getElementById(`comment-${id}`)?.value.trim() || null;
-        const resp = await fetch(`${SUPABASE_URL}/rest/v1/feedback_items?id=eq.${encodeURIComponent(id)}`, {
+        let resp = await fetch(`${SUPABASE_URL}/rest/v1/feedback_items?id=eq.${encodeURIComponent(id)}`, {
           method: "PATCH",
           headers: headers(adminSession.access_token),
           body: JSON.stringify({
@@ -426,6 +467,20 @@
             updated_at: new Date().toISOString(),
           }),
         });
+        if (resp.status === 401) {
+          const newToken = await refreshAdminIfNeeded();
+          if (newToken) {
+            resp = await fetch(`${SUPABASE_URL}/rest/v1/feedback_items?id=eq.${encodeURIComponent(id)}`, {
+              method: "PATCH",
+              headers: headers(newToken),
+              body: JSON.stringify({
+                status,
+                admin_comment: comment,
+                updated_at: new Date().toISOString(),
+              }),
+            });
+          }
+        }
         if (resp.ok) {
           await loadItems();
         } else {
